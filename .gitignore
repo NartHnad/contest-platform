@@ -14,3 +14,6 @@ backups/
 
 secrets/*
 !secrets/.gitkeep
+
+# This repository uses pnpm
+package-lock.json
