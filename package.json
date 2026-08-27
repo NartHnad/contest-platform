@@ -18,7 +18,7 @@
     "compose:down": "docker compose down"
   },
   "devDependencies": {
-    "prisma": "^8.0.0-rc.12"
+    "prisma": "^8.0.0-rc.9"
   },
   "dependencies": {
     "@prisma/client": "^7.10.0"
