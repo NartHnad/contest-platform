@@ -1,0 +1,1 @@
+import { z } from 'zod'; export const scoreSchema=z.object({value:z.number().min(0).max(100),comment:z.string().max(3000).optional(),reason:z.string().max(500).optional()}); export const assignmentSchema=z.object({judgeId:z.string(),submissionId:z.string()});

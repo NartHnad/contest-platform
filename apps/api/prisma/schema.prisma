@@ -1,0 +1,219 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CONTESTANT
+  JUDGE
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum ContestStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum SubmissionStatus {
+  DRAFT
+  FINALIZED
+  DISQUALIFIED
+}
+
+enum FileStatus {
+  PENDING
+  READY
+  REJECTED
+}
+
+model User {
+  id                String            @id @default(cuid())
+  email             String            @unique
+  passwordHash      String
+  displayName       String
+  role              Role              @default(CONTESTANT)
+  active            Boolean           @default(true)
+  mfaEnabled        Boolean           @default(false)
+  mfaSecretEncrypted String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  sessions          Session[]
+  registrations     Registration[]
+  submissions       Submission[]
+  judgeAssignments  JudgeAssignment[] @relation("JudgeAssignments")
+  scores            Score[]           @relation("JudgeScores")
+  auditEvents       AuditEvent[]       @relation("ActorAuditEvents")
+  passwordResetTokens PasswordResetToken[]
+  submissionFiles   SubmissionFile[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  csrfHash   String
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Contest {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  title           String
+  description     String
+  status          ContestStatus @default(DRAFT)
+  registrationOpen DateTime
+  registrationClose DateTime
+  submissionOpen  DateTime
+  submissionClose DateTime
+  resultsPublishedAt DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  registrations   Registration[]
+  submissions     Submission[]
+
+  @@index([status])
+}
+
+model Registration {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String
+  contestId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contest   Contest  @relation(fields: [contestId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contestId])
+  @@index([contestId])
+}
+
+model Submission {
+  id              String             @id @default(cuid())
+  status          SubmissionStatus   @default(DRAFT)
+  finalizedAt     DateTime?
+  currentVersion  Int                @default(0)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  userId          String
+  contestId       String
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contest         Contest            @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  versions        SubmissionVersion[]
+  files           SubmissionFile[]
+  judgeAssignments JudgeAssignment[]
+  scores          Score[]
+
+  @@unique([userId, contestId])
+  @@index([contestId, status])
+}
+
+model SubmissionVersion {
+  id           String     @id @default(cuid())
+  version      Int
+  title        String
+  content      String
+  contentHash  String
+  createdAt    DateTime   @default(now())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, version])
+}
+
+model SubmissionFile {
+  id           String     @id @default(cuid())
+  objectKey    String     @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  sha256       String?
+  status       FileStatus @default(PENDING)
+  createdAt    DateTime   @default(now())
+  submissionId String?
+  ownerId      String
+  submission   Submission? @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  owner        User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+}
+
+model JudgeAssignment {
+  id           String     @id @default(cuid())
+  createdAt    DateTime   @default(now())
+  judgeId      String
+  submissionId String
+  judge        User       @relation("JudgeAssignments", fields: [judgeId], references: [id], onDelete: Cascade)
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([judgeId, submissionId])
+  @@index([judgeId])
+}
+
+model Score {
+  id           String     @id @default(cuid())
+  value        Decimal    @db.Decimal(5, 2)
+  comment      String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  judgeId      String
+  submissionId String
+  judge        User       @relation("JudgeScores", fields: [judgeId], references: [id], onDelete: Restrict)
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  events       ScoreEvent[]
+
+  @@unique([judgeId, submissionId])
+  @@index([submissionId])
+}
+
+model ScoreEvent {
+  id        String   @id @default(cuid())
+  oldValue  Decimal? @db.Decimal(5, 2)
+  newValue  Decimal  @db.Decimal(5, 2)
+  reason    String?
+  createdAt DateTime @default(now())
+  scoreId   String
+  score     Score    @relation(fields: [scoreId], references: [id], onDelete: Cascade)
+}
+
+model AuditEvent {
+  id           String   @id @default(cuid())
+  action       String
+  resourceType String
+  resourceId   String?
+  metadata     Json?
+  requestId    String?
+  ip           String?
+  createdAt    DateTime @default(now())
+  actorId      String?
+  actor        User?    @relation("ActorAuditEvents", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@index([resourceType, resourceId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}

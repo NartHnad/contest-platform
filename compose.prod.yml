@@ -1,0 +1,8 @@
+services:
+  caddy:
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - ./secrets/origin.crt:/etc/caddy/tls/origin.crt:ro
+      - ./secrets/origin.key:/etc/caddy/tls/origin.key:ro

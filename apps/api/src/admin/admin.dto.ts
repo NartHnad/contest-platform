@@ -1,0 +1,1 @@
+import { z } from 'zod'; import { Role } from '../generated/prisma/client'; export const changeRoleSchema=z.object({role:z.nativeEnum(Role)}); export const activeSchema=z.object({active:z.boolean()});

@@ -1,0 +1,26 @@
+{
+  "name": "contest-platform",
+  "private": true,
+  "packageManager": "pnpm@10.18.3",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @contest/api --filter @contest/web dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @contest/api prisma:generate",
+    "db:migrate": "pnpm --filter @contest/api prisma:migrate",
+    "db:seed": "pnpm --filter @contest/api prisma:seed",
+    "compose:up": "docker compose up -d --build",
+    "compose:down": "docker compose down"
+  },
+  "devDependencies": {
+    "prisma": "^8.0.0-rc.12"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.10.0"
+  }
+}

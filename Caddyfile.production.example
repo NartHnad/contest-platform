@@ -1,0 +1,29 @@
+{
+  auto_https off
+  servers { trusted_proxies static private_ranges }
+}
+
+https://contest.example.com {
+  tls /etc/caddy/tls/origin.crt /etc/caddy/tls/origin.key
+  encode zstd gzip
+  header {
+    -Server
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Frame-Options "DENY"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+  }
+  @api path /api/*
+  handle @api {
+    reverse_proxy api:4000 {
+      # Safe only when the origin firewall permits Cloudflare proxy IPs on 80/443.
+      header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+    }
+  }
+  handle { reverse_proxy web:3000 }
+  log { output stdout format json }
+}
+
+http://contest.example.com {
+  redir https://contest.example.com{uri} permanent
+}
