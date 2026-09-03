@@ -24,7 +24,7 @@
     "@nestjs/platform-express": "^11.2.3",
     "@nestjs/throttler": "^6.5.0",
     "@prisma/adapter-pg": "7.9.1",
-    "@prisma/client": "7.9.1",
+    "@prisma/client": "7.10.0",
     "argon2": "^0.44.0",
     "cookie-parser": "^1.4.7",
     "helmet": "^8.1.0",
